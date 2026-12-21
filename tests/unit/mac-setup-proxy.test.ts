@@ -37,12 +37,21 @@ describe("mac-setup proxy", () => {
 
 	it("keeps GitHub's directory redirects on this domain", async () => {
 		const { fetchImpl } = upstream(
-			new Response(null, { status: 301, headers: { location: "https://sb2nov.github.io/mac-setup/Homebrew/" } })
+			new Response(null, { status: 301, headers: { location: "https://sb2nov.github.io/mac-setup/homebrew/" } })
 		);
-		const response = await proxyMacSetup(request("/mac-setup/Homebrew"), fetchImpl);
+		const response = await proxyMacSetup(request("/mac-setup/homebrew"), fetchImpl);
 
 		expect(response.status).toBe(301);
-		expect(response.headers.get("location")).toBe("/mac-setup/Homebrew/");
+		expect(response.headers.get("location")).toBe("/mac-setup/homebrew/");
+	});
+
+	it("redirects legacy URLs before fetching and preserves query strings", async () => {
+		const fetchImpl = vi.fn();
+		const response = await proxyMacSetup(request("/mac-setup/Node.js/?source=search"), fetchImpl);
+
+		expect(response.status).toBe(308);
+		expect(response.headers.get("location")).toBe("/mac-setup/nodejs/?source=search");
+		expect(fetchImpl).not.toHaveBeenCalled();
 	});
 
 	it("redirects the bare prefix to the site root", async () => {

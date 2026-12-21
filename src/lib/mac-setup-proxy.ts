@@ -1,3 +1,5 @@
+import { macSetupRedirect } from "./mac-setup-redirects";
+
 /**
  * Serves https://sourabhbajaj.com/mac-setup/* from the sb2nov/mac-setup GitHub Pages site.
  *
@@ -53,6 +55,14 @@ function plainResponse(status: number, message: string): Response {
 export async function proxyMacSetup(request: Request, fetchImpl: typeof fetch = fetch): Promise<Response> {
 	const url = new URL(request.url);
 	if (!isUnderPrefix(url.pathname)) return plainResponse(404, "Not found");
+
+	const redirect = macSetupRedirect(url.pathname);
+	if (redirect) {
+		return new Response(null, {
+			status: 308,
+			headers: { location: `${redirect}${url.search}`, "cache-control": MAC_SETUP_CACHE_CONTROL },
+		});
+	}
 
 	const upstreamUrl = `${macSetupOrigin()}${url.pathname}${url.search}`;
 	const headers = new Headers();
